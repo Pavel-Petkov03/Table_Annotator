@@ -1,0 +1,29 @@
+services:
+  app:
+    build: .
+    container_name: table_annotator_app
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html
+    env_file:
+      - .env
+    depends_on:
+      - db
+  db:
+    image: mariadb:11
+    container_name: table_annotator_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: table_annotator
+      MYSQL_USER: app
+      MYSQL_PASSWORD: app_password
+      MYSQL_ROOT_PASSWORD: root_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql
+volumes:
+  db_data:
