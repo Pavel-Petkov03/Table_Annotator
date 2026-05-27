@@ -1,0 +1,87 @@
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM('admin','user') NOT NULL DEFAULT 'user',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS workspaces (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  name VARCHAR(160) NOT NULL,
+  description TEXT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS projects (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  workspace_id INT NOT NULL,
+  name VARCHAR(160) NOT NULL,
+  description TEXT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS data_tables (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  project_id INT NOT NULL,
+  name VARCHAR(160) NOT NULL,
+  source_type ENUM('csv','json') NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS import_batches (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  table_id INT NOT NULL,
+  filename VARCHAR(255) NOT NULL,
+  imported_by INT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (table_id) REFERENCES data_tables(id) ON DELETE CASCADE,
+  FOREIGN KEY (imported_by) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS table_columns (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  table_id INT NOT NULL,
+  name VARCHAR(160) NOT NULL,
+  position INT NOT NULL,
+  FOREIGN KEY (table_id) REFERENCES data_tables(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS table_rows (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  table_id INT NOT NULL,
+  batch_id INT NOT NULL,
+  position INT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (table_id) REFERENCES data_tables(id) ON DELETE CASCADE,
+  FOREIGN KEY (batch_id) REFERENCES import_batches(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS table_cells (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  row_id INT NOT NULL,
+  column_id INT NOT NULL,
+  value TEXT NULL,
+  FOREIGN KEY (row_id) REFERENCES table_rows(id) ON DELETE CASCADE,
+  FOREIGN KEY (column_id) REFERENCES table_columns(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS annotations (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  table_id INT NOT NULL,
+  row_id INT NULL,
+  column_id INT NULL,
+  user_id INT NOT NULL,
+  note TEXT NOT NULL,
+  status ENUM('draft','accepted','rejected') NOT NULL DEFAULT 'draft',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (table_id) REFERENCES data_tables(id) ON DELETE CASCADE,
+  FOREIGN KEY (row_id) REFERENCES table_rows(id) ON DELETE CASCADE,
+  FOREIGN KEY (column_id) REFERENCES table_columns(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
