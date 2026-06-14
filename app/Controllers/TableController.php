@@ -22,7 +22,12 @@ class TableController {
         foreach (array_slice($rows, 0, 100) as $r) {
             $tbody .= '<tr><td>' . $r['_row_id'] . '</td>';
             foreach ($columns as $c) $tbody .= '<td data-row="' . $r['_row_id'] . '" data-col="' . $c['id'] . '">' . htmlspecialchars($r[$c['name']] ?? '') . '</td>';
-            $tbody .= '<td><form method="post" action="/annotations" class="inline"><input type="hidden" name="table_id" value="' . $id . '"><input type="hidden" name="row_id" value="' . $r['_row_id'] . '"><input name="note" placeholder="Бележка за ред"><button>+</button></form></td></tr>';
+            $tbody .= '<td><form method="post" action="/annotations" class="inline">'
+                    . '<input type="hidden" name="table_id" value="' . $id . '">'
+                    . '<input type="hidden" name="row_id" value="' . $r['_row_id'] . '">'
+                    . '<input type="hidden" name="column_id" value="">'
+                    . '<input name="note" placeholder="Бележка за ред">'
+                    . '<button>+</button></form></td></tr>';
         }
         $ann = $pdo->prepare('SELECT a.*, u.name user_name FROM annotations a JOIN users u ON u.id=a.user_id WHERE table_id=? ORDER BY created_at DESC'); $ann->execute([$id]);
         $annHtml = '';
